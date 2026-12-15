@@ -18,7 +18,7 @@ jobs:
           mkdir -p /tmp/vortex-alpha2
           unzip -q "$ARCHIVE" -d /tmp/vortex-alpha2
           test -d /tmp/vortex-alpha2/VORTEX-STUDIO || { echo "VORTEX-STUDIO folder missing"; exit 1; }
-          rsync -a /tmp/vortex-alpha2/VORTEX-STUDIO/ ./ --exclude='.git/'
+          rsync -a /tmp/vortex-alpha2/VORTEX-STUDIO/ ./ --exclude='.git/' --exclude='.github/workflows/'
       - name: Commit extracted source
         run: |
           git config user.name "github-actions[bot]"
