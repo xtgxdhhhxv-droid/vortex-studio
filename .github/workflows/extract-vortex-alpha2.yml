@@ -1,0 +1,30 @@
+name: Extract VORTEX Studio Alpha 2
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    if: ${{ github.event.head_commit.message != 'Publish VORTEX Studio Alpha 2 source' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract Alpha 2 source
+        run: |
+          ARCHIVE="VORTEX-STUDIO-3.0.0-ALPHA.2-DESKTOP-READY.zip"
+          test -f "$ARCHIVE" || { echo "Archive missing: $ARCHIVE"; exit 1; }
+          mkdir -p /tmp/vortex-alpha2
+          unzip -q "$ARCHIVE" -d /tmp/vortex-alpha2
+          test -d /tmp/vortex-alpha2/VORTEX-STUDIO || { echo "VORTEX-STUDIO folder missing"; exit 1; }
+          rsync -a /tmp/vortex-alpha2/VORTEX-STUDIO/ ./ --exclude='.git/'
+      - name: Commit extracted source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish VORTEX Studio Alpha 2 source"
+            git push
+          fi
