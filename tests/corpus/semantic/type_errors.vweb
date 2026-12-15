@@ -1,0 +1,6 @@
+// expect: VX4001 4:19
+// expect: VX4001 5:5
+// expect: VX4002 6:5
+let age: Number = "thirteen";
+if ("yes") { print("bad"); }
+let w: Widget = 1;

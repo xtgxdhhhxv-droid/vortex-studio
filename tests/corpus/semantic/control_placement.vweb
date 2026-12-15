@@ -1,0 +1,4 @@
+// expect: VX3006 3:1
+// expect: VX3005 4:1
+break;
+return 1;

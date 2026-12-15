@@ -1,0 +1,3 @@
+// expect: VX3007 2:7
+print(late);
+let late = 1;

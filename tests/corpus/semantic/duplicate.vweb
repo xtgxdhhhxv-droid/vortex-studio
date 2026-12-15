@@ -1,0 +1,5 @@
+// expect: VX3003 4:5
+// expect: VX3003 5:4
+let a = 1;
+let a = 2;
+fn a() {}

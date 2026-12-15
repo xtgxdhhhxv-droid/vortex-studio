@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "outDir": "dist-core",
+    "rootDir": "core",
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": [
+    "core/vortex-diagnostics/**/*.ts",
+    "core/vortex-lexer/**/*.ts",
+    "core/vortex-parser/**/*.ts",
+    "core/vortex-runtime/**/*.ts",
+    "core/vortex-compiler/**/*.ts",
+    "core/vortex-language-service/**/*.ts"
+  ]
+}

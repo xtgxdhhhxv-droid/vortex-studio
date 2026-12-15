@@ -1,0 +1,14 @@
+app "BookStore" {
+  view Home {
+    heading("Vortex Book Store")
+    text("Discover your next book")
+    button("Explore Books")
+    divider()
+    text("Built with the Vortex language.")
+  }
+  view About {
+    heading("About Vortex")
+    text("A small app written in Vortex.")
+    button("Back to Home")
+  }
+}

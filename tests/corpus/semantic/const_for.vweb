@@ -1,0 +1,2 @@
+// expect: VX3002 2:26
+for (const i = 0; i < 3; i = i + 1) { print(i); }

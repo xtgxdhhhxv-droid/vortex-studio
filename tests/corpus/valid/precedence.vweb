@@ -1,0 +1,8 @@
+// operator precedence and unary operators
+fn main() {
+    let a = 1 + 2 * 3 - 4 / 2 % 3;
+    let b = -a * 2;
+    let c = !(a == 3) || true && false;
+    let d = (1 + 2) * (3 - 1);
+    print(a, b, c, d, 10 >= 2, 3 <= 3, 1 != 2);
+}

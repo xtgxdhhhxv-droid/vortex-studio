@@ -1,0 +1,23 @@
+// Vortex Stage 2: typed values, functions, loops, and HTML views.
+fn greeting(name: String): String {
+    return "Welcome, " + name;
+}
+
+fn main() {
+    let pageTitle: String = "VORTEX";
+    let visits: Number = 0;
+
+    for (let i = 0; i < 3; i = i + 1) {
+        visits = visits + 1;
+    }
+
+    view """
+    <main>
+      <h1>VORTEX Web</h1>
+      <p>Typed greeting and loop demo.</p>
+    </main>
+    """;
+
+    print(greeting("Developer"));
+    print("Visits:", visits);
+}

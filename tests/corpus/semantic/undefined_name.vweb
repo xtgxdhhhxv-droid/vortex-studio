@@ -1,0 +1,4 @@
+// expect: VX3001 3:7
+// expect: VX3001 4:1
+print(undefinedVar);
+missing = 1;

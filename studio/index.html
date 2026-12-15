@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171a20"><meta name="description" content="VORTEX Studio — a focused development environment for the VORTEX language."><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="VORTEX Studio"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg"><title>VORTEX Studio 3.0 Alpha</title><link rel="stylesheet" href="./studio.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js"></script></head><body>
+<section id="homeScreen" class="home-screen">
+<header class="site-header">
+  <a class="site-brand" href="#overview" aria-label="VORTEX home"><img src="./vortex-brand.png" alt="VORTEX Programming Language"/><span class="brand-caption">LANGUAGE &amp; DEVELOPMENT PLATFORM</span></a>
+  <nav class="site-nav" aria-label="Main navigation">
+    <button class="site-link active" data-page="overview">Overview</button>
+    <button class="site-link" data-page="language">Language</button>
+    <button class="site-link" data-page="docs">Documentation</button>
+    <button class="site-link" data-page="academy">Academy</button>
+    <button class="site-link" data-page="playground">Playground</button>
+    <button class="site-link" data-page="downloads">Downloads</button>
+  </nav>
+  <div class="header-actions"><button id="installBtn" class="outline-btn">Install app</button><button id="homeOpenBtn" class="primary-btn">Open Studio</button><button class="mobile-menu" id="mobileMenuBtn" aria-label="Open menu">☰</button></div>
+</header>
+<main class="site-main">
+<section class="site-page active" data-section="overview">
+  <div class="brand-hero"><div class="hero-copy"><div class="eyebrow">THE VORTEX PROGRAMMING LANGUAGE</div><h1>Build with clarity.<br><em>Engineer without limits.</em></h1><p>VORTEX is an experimental programming language and development environment, with a compiler, project workspace and browser-based Studio.</p><div class="hero-actions"><button id="heroStartBtn" class="primary-btn big">Launch VORTEX Studio</button><button class="outline-btn big" data-goto="language">Explore the language</button></div><div class="hero-meta"><span><i></i> Compiler-powered checks</span><span><i></i> Open project workspace</span><span><i></i> Web-based Studio</span></div></div><div class="hero-art"><img src="./vortex-brand.png" alt="VORTEX official brand artwork"></div></div>
+  <div class="trust-strip"><span>LANGUAGE WORKBENCH</span><span>VORTEX 3.0 ALPHA · 1.3 COMPILER CORE</span><span>STUDIO PREVIEW</span></div>
+  <div class="section-heading"><div class="eyebrow">ONE PLATFORM</div><h2>Everything starts with the language.</h2><p>Explore the syntax, learn the fundamentals, then build in the VORTEX Studio workspace.</p></div>
+  <div class="feature-grid"><article><b>01 / LANGUAGE</b><h3>A language with its own syntax</h3><p>Explore applications, views, functions, variables, conditions and modules supported by the current compiler.</p><button class="text-btn" data-goto="language">Explore language →</button></article><article><b>02 / WORKSPACE</b><h3>A focused development environment</h3><p>Edit project files, run compiler checks, build output and inspect the live preview in one place.</p><button class="text-btn" id="overviewStudioBtn">Open Studio →</button></article><article><b>03 / LEARNING</b><h3>Learn by reading real examples</h3><p>Start with a small VORTEX app and understand the building blocks step by step.</p><button class="text-btn" data-goto="academy">Start learning →</button></article></div>
+  <div class="status-note"><span class="status-dot"></span><div><b>Development status</b><p>VORTEX 3.0 Alpha adds editor intelligence and a compiler-backed Playground. Self-hosting compilation, native installers and cloud integrations remain in development.</p></div></div>
+</section>
+<section class="site-page" data-section="language">
+  <div class="page-intro"><div class="eyebrow">LANGUAGE REFERENCE</div><h1>The VORTEX language</h1><p>A readable syntax for describing applications and program logic. The examples below reflect the current 1.3 language documentation.</p></div>
+  <div class="content-columns"><div><h2>Core building blocks</h2><div class="command-list"><article><code>app</code><div><b>Application declaration</b><p>Defines an application and contains one or more views.</p></div></article><article><code>view</code><div><b>View declaration</b><p>Defines a named screen inside an application.</p></div></article><article><code>let</code><div><b>Mutable variable</b><p>Declares a variable that can be reassigned.</p></div></article><article><code>const</code><div><b>Constant</b><p>Declares a value intended not to be reassigned.</p></div></article><article><code>fn</code><div><b>Function</b><p>Declares a reusable function.</p></div></article><article><code>if / else</code><div><b>Conditional flow</b><p>Chooses a code path based on a condition.</p></div></article><article><code>for / while</code><div><b>Loops</b><p>Repeats a block of program statements.</p></div></article><article><code>import / export</code><div><b>Modules</b><p>Shares code between project files.</p></div></article></div></div><div class="code-card"><div class="code-card-head"><span>main.vweb</span><button class="copy-code" data-copy="app &quot;HelloVortex&quot; {
+  view Home {
+    heading(&quot;Hello, VORTEX&quot;)
+    text(&quot;My first VORTEX application.&quot;)
+    button(&quot;Continue&quot;)
+    divider()
+  }
+}">Copy</button></div><pre><code>app "HelloVortex" {
+  view Home {
+    heading("Hello, VORTEX")
+    text("My first VORTEX application.")
+    button("Continue")
+    divider()
+  }
+}</code></pre><button class="primary-btn" id="tryLanguageBtn">Try this in Studio</button></div></div>
+  <div class="reference-note"><b>Implemented UI components in 1.3</b><span><code>heading(text)</code> · <code>text(value)</code> · <code>button(label)</code> · <code>divider()</code></span><p>The language reference is intentionally limited to features documented in the current milestone. Additional APIs will be listed when implemented and tested.</p></div>
+</section>
+<section class="site-page" data-section="docs">
+  <div class="page-intro"><div class="eyebrow">DOCUMENTATION</div><h1>Build your understanding.</h1><p>Use this quick reference to move from your first file to a multi-file VORTEX project.</p></div>
+  <div class="docs-grid"><article><span>01</span><h3>Project structure</h3><p>Create a project with a <code>.vweb</code> entry file. Keep related modules in separate files and import them as needed.</p></article><article><span>02</span><h3>Compiler workflow</h3><p>Use CHECK to inspect syntax and semantic diagnostics. Use BUILD to generate output when the compiler accepts the source.</p></article><article><span>03</span><h3>Application UI</h3><p>Declare an <code>app</code>, add at least one uniquely named <code>view</code>, then use the supported UI component calls.</p></article><article><span>04</span><h3>Modules</h3><p>Split code into modules and use import/export declarations. The current test suite covers module resolution and circular-import diagnostics.</p></article></div>
+  <div class="docs-callout"><div><b>Read the full language specification</b><p>The bundled documentation includes grammar, compatibility notes, package and module notes, and the 1.3 language description.</p></div><button class="outline-btn" id="docsTryBtn">Open Studio</button></div>
+</section>
+<section class="site-page" data-section="academy">
+  <div class="page-intro"><div class="eyebrow">VORTEX ACADEMY</div><h1>Learn in small steps.</h1><p>A short guided introduction. Read the example, understand each statement, then open it in the editor.</p></div>
+  <div class="lesson-layout"><aside class="lesson-steps"><b>YOUR FIRST APP</b><span class="lesson-current">01&nbsp; Create an app</span><span>02&nbsp; Add a view</span><span>03&nbsp; Add components</span><span>04&nbsp; Check and run</span></aside><article class="lesson-content"><div class="eyebrow">LESSON 01 · BEGINNER</div><h2>Your first VORTEX application</h2><p><code>app</code> gives your application a name. A <code>view</code> defines a screen. Component calls add visible elements to that screen.</p><pre class="lesson-code">app "Starter" {
+  view Home {
+    heading("Welcome")
+    text("I am learning VORTEX.")
+  }
+}</pre><ul><li><b>app "Starter"</b> — names the application.</li><li><b>view Home</b> — declares the first screen.</li><li><b>heading(...)</b> — displays a heading.</li><li><b>text(...)</b> — displays a paragraph.</li></ul><button id="lessonTryBtn" class="primary-btn">Practice in Studio</button></article></div>
+</section>
+<section class="site-page" data-section="playground">
+  <div class="page-intro"><div class="eyebrow">VORTEX PLAYGROUND · ALPHA</div><h1>Write. Check. Run.</h1><p>Try the current VORTEX language in your browser. The source is compiled by the bundled TypeScript compiler; this is a single-file playground, not a cloud account or hosted project.</p></div>
+  <div class="playground-toolbar"><span><b>main.vweb</b><small id="playgroundStatus">READY</small></span><div><button class="outline-btn" id="playgroundResetBtn">Reset example</button><button class="primary-btn" id="playgroundRunBtn">▶ Check &amp; Run</button></div></div>
+  <div class="playground-grid"><textarea id="playgroundSource" spellcheck="false" aria-label="VORTEX Playground source">app "Playground" {
+  view Home {
+    heading("Hello from VORTEX")
+    text("This code is compiled in your browser.")
+    button("Explore")
+    divider()
+  }
+}</textarea><div class="playground-result"><div class="playground-result-head">LIVE PREVIEW</div><iframe id="playgroundPreview" title="VORTEX Playground preview" sandbox="allow-scripts"></iframe><pre id="playgroundOutput">Ready. Press Run to compile this VORTEX source.</pre></div></div>
+  <div class="status-note"><span class="status-dot"></span><div><b>Compiler status</b><p>This playground uses the current 1.3-compatible compiler core with the new 3.0 alpha language service. It does not yet represent self-hosting compilation.</p></div></div>
+</section>
+<section class="site-page" data-section="downloads">
+  <div class="page-intro"><div class="eyebrow">DOWNLOADS & INSTALLATION</div><h1>VORTEX on your platform.</h1><p>Install the desktop Studio on Windows, Linux or macOS when the release builds are published. Use the browser Studio or install the VORTEX command-line compiler today.</p></div>
+  <div class="download-grid">
+    <article class="download-card featured"><div class="download-symbol">WIN</div><h3>Windows</h3><p>Desktop installer for 64-bit Windows. The installer creates Start Menu and desktop shortcuts.</p><a class="primary-btn" href="https://github.com/xtgxdhhhxv-droid/vortex-studio/releases/latest/download/VORTEX-Studio-win.exe">Download Windows installer</a><small>RELEASE ASSET · WINDOWS x64</small></article>
+    <article class="download-card"><div class="download-symbol">LIN</div><h3>Linux</h3><p>Choose the portable AppImage or install the Debian package on supported distributions.</p><a class="outline-btn" href="https://github.com/xtgxdhhhxv-droid/vortex-studio/releases/latest/download/VORTEX-Studio-linux.AppImage">Download AppImage</a><a class="text-btn" href="https://github.com/xtgxdhhhxv-droid/vortex-studio/releases/latest/download/VORTEX-Studio-linux.deb">Download .deb package</a><small>RELEASE ASSETS · LINUX x64</small></article>
+    <article class="download-card"><div class="download-symbol">MAC</div><h3>macOS</h3><p>Disk image for macOS. Builds are unsigned until Apple Developer signing is configured.</p><a class="outline-btn" href="https://github.com/xtgxdhhhxv-droid/vortex-studio/releases/latest/download/VORTEX-Studio-mac.dmg">Download macOS DMG</a><small>RELEASE ASSET · MACOS</small></article>
+  </div>
+  <div class="download-grid">
+    <article class="download-card"><div class="download-symbol">WEB</div><h3>Web Studio</h3><p>Open the full development environment in your browser. Install it as a PWA where supported.</p><a class="primary-btn" href="./">Open Web Studio</a><small>AVAILABLE · BROWSER / PWA</small></article>
+    <article class="download-card"><div class="download-symbol">CLI</div><h3>VORTEX CLI · Linux / macOS</h3><p>Install the compiler from the public GitHub repository using Node.js 22 or newer.</p><pre class="install-command">npm install -g git+https://github.com/xtgxdhhhxv-droid/vortex-studio.git</pre><small>TERMINAL INSTALLATION</small></article>
+    <article class="download-card"><div class="download-symbol">PS</div><h3>VORTEX CLI · Windows</h3><p>Run this command in PowerShell after installing Node.js 22 or newer.</p><pre class="install-command">npm install -g git+https://github.com/xtgxdhhhxv-droid/vortex-studio.git</pre><small>POWERSHELL INSTALLATION</small></article>
+  </div>
+  <div class="docs-callout"><div><b>Android / Termux</b><p>Install Node.js and Git in Termux, then install the VORTEX CLI from GitHub. The browser Studio can also be installed from this HTTPS site.</p><pre class="install-command">pkg install nodejs git -y
+npm install -g git+https://github.com/xtgxdhhhxv-droid/vortex-studio.git</pre></div><button class="outline-btn" id="downloadTermuxBtn">Termux guide</button></div>
+  <div class="status-note"><span class="status-dot"></span><div><b>Desktop release status</b><p>Windows, Linux and macOS installers are generated by the GitHub Actions release workflow when a version tag is published. Download links become active after the first successful release build. macOS signing and Windows code signing are not configured yet.</p></div></div>
+</section>
+</main>
+<footer class="site-footer"><span>VORTEX · PROGRAMMING LANGUAGE</span><span>EXPERIMENTAL DEVELOPMENT PROJECT</span><span>BUILD WITHOUT LIMITS</span></footer>
+</section>
+<section id="ideScreen" class="ide-screen hidden"><header class="topbar"><div class="brand compact"><button id="backHomeBtn" class="back-home">V</button><span>VORTEX <b>STUDIO</b><small>LANGUAGE WORKBENCH</small></span></div><div class="top-actions"><span class="status"><i></i> LOCAL WORKSPACE</span><button id="newFileBtn">＋ FILE</button><button id="openFilesBtn">IMPORT</button><button id="openFolderBtn">FOLDER</button><button id="saveBtn">EXPORT</button><button id="googleConnectBtn" class="integration-btn">GOOGLE</button><button id="githubConnectBtn" class="integration-btn">GITHUB</button><button id="checkBtn">CHECK</button><button id="buildBtn">BUILD</button><button class="primary" id="runBtn">▶ RUN</button></div></header>
+<main class="workspace" id="dropZone"><aside class="sidebar"><div class="side-title">EXPLORER</div><div class="project">▾ <span>VORTEX-PROJECT</span></div><div id="fileTree" class="file-tree"></div><div class="side-foot">● VORTEX CORE 2.0 PREVIEW</div></aside><section class="editor-area"><div class="tabbar"><div id="tabs" class="tabs"></div><div class="tab-meta">VORTEX</div></div><div id="editor"></div><textarea id="fallbackEditor" spellcheck="false" aria-label="Vortex source editor"></textarea><div class="editor-footer"><span id="cursor">Ln 1, Col 1</span><span id="editorMode">VWEB · SPACES: 2</span></div></section><aside class="right-panel"><div class="panel-head">LIVE PREVIEW <button id="refreshBtn">↻</button></div><div class="preview-wrap"><div class="preview-top">● ● ● <span>VORTEX SANDBOX</span></div><iframe id="preview" title="Vortex app preview" sandbox="allow-scripts"></iframe></div><div class="panel-head output-head">OUTPUT / PROBLEMS <button id="clearBtn">CLEAR</button></div><pre id="output">VORTEX Studio ready. Import files or edit main.vweb.</pre></aside></main><footer class="bottom"><span>VORTEX <b>STUDIO</b></span><span id="buildStatus">Ready</span><span id="workspaceStatus">0 FILES</span></footer><div id="dropOverlay" class="drop-overlay hidden"><div><strong>DROP PROJECT FILES</strong><span>Release to import into your workspace</span></div></div></section>
+<dialog id="integrationDialog"><div class="dialog-head"><b id="integrationTitle">INTEGRATION</b><button id="closeIntegration">CLOSE</button></div><p id="integrationMessage">This integration is planned.</p></dialog><input id="filePicker" type="file" multiple hidden><input id="folderPicker" type="file" webkitdirectory multiple hidden><dialog id="termuxDialog"><div class="dialog-head"><b>VORTEX ON TERMUX</b><button id="closeTermux">✕</button></div><p>Use Termux private home storage, not /storage/emulated/0, for npm installs.</p><pre>pkg update -y
+pkg install nodejs python unzip -y
+cd ~/VORTEX-STUDIO
+npm install
+npm test
+npm run studio</pre><p>Open http://127.0.0.1:4173/studio/ in your browser.</p></dialog><script type="module" src="./app.js"></script></body></html>

@@ -1,0 +1,15 @@
+# hash comments are supported too
+fn classify(n: Number): String {
+    if (n < 0) { return "negative"; } else { return "non-negative"; }
+}
+fn main() {
+    let total = 0;
+    for (let i = 0; i < 10; i = i + 1) {
+        if (i == 3) { continue; }
+        if (i == 7) { break; }
+        total = total + i;
+    }
+    let n = 0
+    while (n < 3) { n = n + 1 }
+    print(total, n, classify(-1), classify(4));
+}

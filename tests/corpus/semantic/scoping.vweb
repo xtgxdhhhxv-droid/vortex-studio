@@ -1,0 +1,7 @@
+// expect: VX3001 7:7
+fn f() {
+    if (true) { let inner = 1; print(inner); }
+    for (let i = 0; i < 1; i = i + 1) { print(i); }
+    let ok = 1;
+}
+print(inner);

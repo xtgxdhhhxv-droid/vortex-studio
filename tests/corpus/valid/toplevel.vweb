@@ -1,0 +1,6 @@
+let title = "Vortex Book Store"
+fn welcome(name) {
+    print("Welcome " + name)
+}
+welcome("Developer")
+print(title)

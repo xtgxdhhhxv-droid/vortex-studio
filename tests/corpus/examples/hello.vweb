@@ -1,0 +1,20 @@
+// Vortex 1.0.0 — first program
+fn greet(name) {
+    return "Hello, " + name + " from Vortex!";
+}
+
+fn main() {
+    let visitor = "Developer";
+    let visits = 0;
+    visits = visits + 1;
+
+    print(greet(visitor));
+    print("Visit count:", visits);
+
+    view """
+    <main class="hero">
+      <h1>Welcome to Vortex</h1>
+      <p>One language for web experiences.</p>
+    </main>
+    """;
+}

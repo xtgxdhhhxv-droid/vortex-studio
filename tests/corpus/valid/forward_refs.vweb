@@ -1,0 +1,8 @@
+// functions are hoisted; mutual recursion and helpers defined later must work
+fn main() {
+    print(isEven(10), isOdd(7), later());
+}
+fn isEven(n) { if (n == 0) { return true; } return isOdd(n - 1); }
+fn isOdd(n) { if (n == 0) { return false; } return isEven(n - 1); }
+fn later() { return LIMIT; }
+const LIMIT = 42;

@@ -1,0 +1,84 @@
+{
+  "name": "vortex-studio",
+  "version": "3.0.0-alpha.2",
+  "private": false,
+  "description": "VORTEX language compiler, language service and installable development environment",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "vortex": "dist/core/vortex-cli/main.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.core.json",
+    "test": "npm run build && node --test dist/tests/compiler/frontend.test.js dist/tests/compiler/conformance.test.js dist/tests/compiler/semantic.test.js dist/tests/compiler/language-service.test.js",
+    "studio": "python -m http.server 4173",
+    "prepare": "npm run build",
+    "desktop": "electron .",
+    "desktop:dist": "electron-builder"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0",
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "org.vortexlang.studio",
+    "productName": "VORTEX Studio",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/**/*",
+      "studio/**/*",
+      "dist-core/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "artifactName": "VORTEX-Studio-${os}.${ext}",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "linux": {
+      "category": "Development",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "synopsis": "VORTEX programming language and development environment"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.developer-tools"
+    }
+  },
+  "main": "desktop/main.cjs",
+  "files": [
+    "dist/**",
+    "dist-core/**",
+    "core/**",
+    "reference/python/**",
+    "samples/**",
+    "docs/**",
+    "studio/**",
+    "desktop/**",
+    "scripts/**",
+    "README.md",
+    "LICENSE"
+  ]
+}

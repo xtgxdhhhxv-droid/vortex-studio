@@ -1,0 +1,12 @@
+fn main() {
+    print('single "quoted"', "tab\there", "line\nbreak", "back\\slash");
+    print("unicode: héllo — 世界");
+    let héllo = "ident";
+    print(héllo);
+    view """
+    <section class="x">
+      <h1>Title</h1>
+    </section>
+    """;
+    html("<b>raw</b>");
+}

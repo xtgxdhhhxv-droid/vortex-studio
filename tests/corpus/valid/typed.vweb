@@ -1,0 +1,13 @@
+fn greet(name: String, times: Number): String {
+    let out: String = "";
+    for (let i = 0; i < times; i = i + 1) { out = out + name; }
+    return out;
+}
+fn main() {
+    const label: String = "Typed";
+    let ok: Boolean = true;
+    let nothing: Null = null;
+    let anything: Any = 5;
+    anything = "now a string";
+    print(greet(label, 2), ok, nothing, anything);
+}
