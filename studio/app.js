@@ -16,9 +16,7 @@ const starter = `app "BookStore" {
   }
 }`;
 const $ = (s) => document.querySelector(s);
-const pendingExample = new URLSearchParams(location.search).get('view') === 'editor' ? sessionStorage.getItem('vortex.pendingExample') : null;
-if (pendingExample) sessionStorage.removeItem('vortex.pendingExample');
-const files = new Map([['main.vweb', pendingExample || starter]]);
+const files = new Map([['main.vweb', starter]]);
 const models = new Map();
 let active = 'main.vweb', editor = null;
 const output = $('#output'), status = $('#buildStatus'), fallback = $('#fallbackEditor');
@@ -66,22 +64,15 @@ function setupMonaco(){if(!window.require){$('#editor').style.display='none';fal
   editor=monaco.editor.create($('#editor'),{value:files.get(active),language:'vortex',theme:'vortex-gold',automaticLayout:true,minimap:{enabled:false},fontSize:13,lineHeight:22,tabSize:2,scrollBeyondLastLine:false,suggestOnTriggerCharacters:true,quickSuggestions:true,wordBasedSuggestions:'currentDocument',fontFamily:'JetBrains Mono,Consolas,monospace'});
   models.set(active,editor.getModel());let diagnosticTimer=null;editor.onDidChangeModelContent(()=>{files.set(active,editor.getValue());clearTimeout(diagnosticTimer);diagnosticTimer=setTimeout(()=>{const r=compile();const relevant=r.diagnostics.filter(d=>d.span.file===active);monaco.editor.setModelMarkers(editor.getModel(),'vortex',relevant.map(d=>({startLineNumber:d.span.line,startColumn:d.span.col,endLineNumber:d.span.endLine,endColumn:d.span.endCol,message:`${d.code}: ${d.message}`,severity:d.severity==='error'?monaco.MarkerSeverity.Error:monaco.MarkerSeverity.Warning})));},350);});editor.onDidChangeCursorPosition(e=>$('#cursor').textContent=`Ln ${e.position.lineNumber}, Col ${e.position.column}`);renderTree();renderTabs();
 });}
-const editorRoute = new URLSearchParams(location.search).get('view') === 'editor';
-function showIDE(){
-  if(!editorRoute){ window.location.href='/studio/editor/'; return; }
-  $('#homeScreen')?.classList.add('hidden');
-  $('#ideScreen')?.classList.remove('hidden');
-  if(!editor&&!window.__vortexEditorStarted){window.__vortexEditorStarted=true;setupMonaco();}
-}
-['homeOpenBtn','heroStartBtn','platformWebBtn'].forEach(id=>document.getElementById(id)?.addEventListener('click',showIDE));
-$('#backHomeBtn')?.addEventListener('click',()=>{ window.top.location.href='/studio/'; });
-$('#heroImportBtn')?.addEventListener('click',()=>$('#folderPicker')?.click());
-$('#termuxInfoBtn')?.addEventListener('click',()=>$('#termuxDialog')?.showModal());
-$('#closeTermux')?.addEventListener('click',()=>$('#termuxDialog')?.close());
-$('#newFileBtn')?.addEventListener('click',()=>{const p=prompt('New file path (example: src/main.vweb):','new.vweb');if(p)addFile(p,'');});
-$('#openFilesBtn')?.addEventListener('click',()=>$('#filePicker')?.click());$('#openFolderBtn')?.addEventListener('click',()=>$('#folderPicker')?.click());
-$('#filePicker')?.addEventListener('change',e=>importList(e.target.files));$('#folderPicker')?.addEventListener('change',e=>importList(e.target.files));
-$('#saveBtn')?.addEventListener('click',exportWorkspace);$('#checkBtn')?.addEventListener('click',check);$('#buildBtn')?.addEventListener('click',build);$('#runBtn')?.addEventListener('click',run);$('#refreshBtn')?.addEventListener('click',run);$('#clearBtn')?.addEventListener('click',()=>setOutput('Output cleared.'));
+function showIDE(){ $('#homeScreen').classList.add('hidden');$('#ideScreen').classList.remove('hidden');if(!editor&&!window.__vortexEditorStarted){window.__vortexEditorStarted=true;setupMonaco();} }
+$('#homeOpenBtn').onclick=$('#heroStartBtn').onclick=$('#platformWebBtn').onclick=showIDE;
+$('#backHomeBtn').onclick=()=>{$('#ideScreen').classList.add('hidden');$('#homeScreen').classList.remove('hidden');};
+$('#heroImportBtn').onclick=()=>$('#folderPicker').click();
+$('#termuxInfoBtn').onclick=()=>$('#termuxDialog').showModal();$('#closeTermux').onclick=()=>$('#termuxDialog').close();
+$('#newFileBtn').onclick=()=>{const p=prompt('New file path (example: src/main.vweb):','new.vweb');if(p)addFile(p,'');};
+$('#openFilesBtn').onclick=()=>$('#filePicker').click();$('#openFolderBtn').onclick=()=>$('#folderPicker').click();
+$('#filePicker').onchange=e=>importList(e.target.files);$('#folderPicker').onchange=e=>importList(e.target.files);
+$('#saveBtn').onclick=exportWorkspace;$('#checkBtn').onclick=check;$('#buildBtn').onclick=build;$('#runBtn').onclick=run;$('#refreshBtn').onclick=run;$('#clearBtn').onclick=()=>setOutput('Output cleared.');
 const dz=$('#dropZone'),overlay=$('#dropOverlay');dz.addEventListener('dragover',e=>{e.preventDefault();overlay.classList.remove('hidden');});dz.addEventListener('dragleave',e=>{if(!dz.contains(e.relatedTarget))overlay.classList.add('hidden');});dz.addEventListener('drop',e=>{e.preventDefault();overlay.classList.add('hidden');if(e.dataTransfer.files.length)importList(e.dataTransfer.files);});
 renderTree();renderTabs();
 
@@ -139,7 +130,11 @@ document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click'
   catch { b.textContent='Select code'; }
 }));
 $('#mobileMenuBtn')?.addEventListener('click',()=>document.querySelector('.site-nav')?.classList.toggle('mobile-open'));
-function launchExample(source) { sessionStorage.setItem('vortex.pendingExample',source); window.location.href='/studio/editor/'; }
+function launchExample(source) { showIDE(); setTimeout(()=>{
+  files.set('main.vweb',source); active='main.vweb'; renderTree(); renderTabs();
+  if(editor) editor.setValue(source); else fallback.value=source;
+  setOutput('Example loaded. Select CHECK, BUILD or RUN to use the VORTEX compiler.');
+},80); }
 const languageExample = `app "HelloVortex" {\n  view Home {\n    heading("Hello, VORTEX")\n    text("My first VORTEX application.")\n    button("Continue")\n    divider()\n  }\n}`;
 const lessonExample = `app "Starter" {\n  view Home {\n    heading("Welcome")\n    text("I am learning VORTEX.")\n  }\n}`;
 ['tryLanguageBtn','overviewStudioBtn','docsTryBtn','downloadWebBtn'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>showIDE()));
@@ -159,6 +154,3 @@ $('#playgroundRunBtn')?.addEventListener('click',()=>{
   $('#playgroundPreview').srcdoc=html;out.textContent=`✓ VORTEX check passed.\nCompiled ${result.js.length} bytes of JavaScript.`;$('#playgroundStatus').textContent='RUN SUCCESS';
 });
 $('#playgroundResetBtn')?.addEventListener('click',()=>{if(playgroundSource)playgroundSource.value=starter;$('#playgroundOutput').textContent='Ready. Press Run to compile this VORTEX source.';$('#playgroundStatus').textContent='READY';});
-
-// Open the dedicated editor view when loaded through /studio/?view=editor.
-if (editorRoute) showIDE();
