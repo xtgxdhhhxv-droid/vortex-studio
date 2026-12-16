@@ -64,9 +64,24 @@ function setupMonaco(){if(!window.require){$('#editor').style.display='none';fal
   editor=monaco.editor.create($('#editor'),{value:files.get(active),language:'vortex',theme:'vortex-gold',automaticLayout:true,minimap:{enabled:false},fontSize:13,lineHeight:22,tabSize:2,scrollBeyondLastLine:false,suggestOnTriggerCharacters:true,quickSuggestions:true,wordBasedSuggestions:'currentDocument',fontFamily:'JetBrains Mono,Consolas,monospace'});
   models.set(active,editor.getModel());let diagnosticTimer=null;editor.onDidChangeModelContent(()=>{files.set(active,editor.getValue());clearTimeout(diagnosticTimer);diagnosticTimer=setTimeout(()=>{const r=compile();const relevant=r.diagnostics.filter(d=>d.span.file===active);monaco.editor.setModelMarkers(editor.getModel(),'vortex',relevant.map(d=>({startLineNumber:d.span.line,startColumn:d.span.col,endLineNumber:d.span.endLine,endColumn:d.span.endCol,message:`${d.code}: ${d.message}`,severity:d.severity==='error'?monaco.MarkerSeverity.Error:monaco.MarkerSeverity.Warning})));},350);});editor.onDidChangeCursorPosition(e=>$('#cursor').textContent=`Ln ${e.position.lineNumber}, Col ${e.position.column}`);renderTree();renderTabs();
 });}
-function showIDE(){ $('#homeScreen').classList.add('hidden');$('#ideScreen').classList.remove('hidden');if(!editor&&!window.__vortexEditorStarted){window.__vortexEditorStarted=true;setupMonaco();} }
+function showIDE(){
+  if (new URLSearchParams(location.search).get('view') !== 'editor') {
+    location.href = '/studio/editor/';
+    return;
+  }
+  $('#homeScreen').classList.add('hidden');
+  $('#ideScreen').classList.remove('hidden');
+  if(!editor&&!window.__vortexEditorStarted){window.__vortexEditorStarted=true;setupMonaco();}
+}
 $('#homeOpenBtn').onclick=$('#heroStartBtn').onclick=$('#platformWebBtn').onclick=showIDE;
-$('#backHomeBtn').onclick=()=>{$('#ideScreen').classList.add('hidden');$('#homeScreen').classList.remove('hidden');};
+$('#backHomeBtn').onclick=()=>{
+  if (new URLSearchParams(location.search).get('view') === 'editor') {
+    window.top.location.href = '/studio/';
+    return;
+  }
+  $('#ideScreen').classList.add('hidden');
+  $('#homeScreen').classList.remove('hidden');
+};
 $('#heroImportBtn').onclick=()=>$('#folderPicker').click();
 $('#termuxInfoBtn').onclick=()=>$('#termuxDialog').showModal();$('#closeTermux').onclick=()=>$('#termuxDialog').close();
 $('#newFileBtn').onclick=()=>{const p=prompt('New file path (example: src/main.vweb):','new.vweb');if(p)addFile(p,'');};
@@ -130,11 +145,10 @@ document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click'
   catch { b.textContent='Select code'; }
 }));
 $('#mobileMenuBtn')?.addEventListener('click',()=>document.querySelector('.site-nav')?.classList.toggle('mobile-open'));
-function launchExample(source) { showIDE(); setTimeout(()=>{
-  files.set('main.vweb',source); active='main.vweb'; renderTree(); renderTabs();
-  if(editor) editor.setValue(source); else fallback.value=source;
-  setOutput('Example loaded. Select CHECK, BUILD or RUN to use the VORTEX compiler.');
-},80); }
+function launchExample(source) {
+  sessionStorage.setItem('vortex-editor-source', source);
+  location.href = '/studio/editor/';
+}
 const languageExample = `app "HelloVortex" {\n  view Home {\n    heading("Hello, VORTEX")\n    text("My first VORTEX application.")\n    button("Continue")\n    divider()\n  }\n}`;
 const lessonExample = `app "Starter" {\n  view Home {\n    heading("Welcome")\n    text("I am learning VORTEX.")\n  }\n}`;
 ['tryLanguageBtn','overviewStudioBtn','docsTryBtn','downloadWebBtn'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>showIDE()));
@@ -154,3 +168,19 @@ $('#playgroundRunBtn')?.addEventListener('click',()=>{
   $('#playgroundPreview').srcdoc=html;out.textContent=`✓ VORTEX check passed.\nCompiled ${result.js.length} bytes of JavaScript.`;$('#playgroundStatus').textContent='RUN SUCCESS';
 });
 $('#playgroundResetBtn')?.addEventListener('click',()=>{if(playgroundSource)playgroundSource.value=starter;$('#playgroundOutput').textContent='Ready. Press Run to compile this VORTEX source.';$('#playgroundStatus').textContent='READY';});
+
+// Open the editor directly when the dedicated editor route is loaded.
+if (new URLSearchParams(location.search).get('view') === 'editor') {
+  showIDE();
+  const pendingSource = sessionStorage.getItem('vortex-editor-source');
+  if (pendingSource) {
+    sessionStorage.removeItem('vortex-editor-source');
+    files.set('main.vweb', pendingSource);
+    active = 'main.vweb';
+    if (editor) editor.setValue(pendingSource);
+    else fallback.value = pendingSource;
+    renderTree();
+    renderTabs();
+    setOutput('Example loaded. Select CHECK, BUILD or RUN to use the VORTEX compiler.');
+  }
+}
