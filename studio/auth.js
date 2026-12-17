@@ -23,6 +23,10 @@ style.textContent = `
 .vx-social{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
 .vx-social button,.vx-secondary{background:#222832;color:#e9e4d8;border:1px solid #515966;padding:11px 15px;border-radius:7px;cursor:pointer;transition:border-color .18s,background .18s}
 .vx-social button:hover,.vx-secondary:hover{border-color:#c5a66b;background:#2c313a}
+.vx-social button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px}
+.vx-provider-icon{width:19px;height:19px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 19px}
+.vx-provider-icon svg{width:19px;height:19px;display:block}
+#vxProfileSection[hidden],#vxReviewForm[hidden],#vortexAuthPanel[hidden]{display:none!important}
 .vx-social button:disabled,.vx-heart-button:disabled{opacity:.55;cursor:wait}
 .vx-review-form{display:grid;gap:13px;max-width:650px;margin-top:25px;padding:20px;border:1px solid #353d48;border-radius:10px;background:#191d24}
 .vx-review-form label{display:grid;gap:7px;color:#d5c29c;font-size:12px;font-weight:700}
@@ -57,9 +61,9 @@ if (footer && !document.getElementById("vortexReviews")) {
     <div id="vortexAuthPanel">
       <b>Choose your sign-in method</b>
       <div class="vx-social">
-        <button type="button" data-provider="google">Continue with Google</button>
-        <button type="button" data-provider="github">Continue with GitHub</button>
-        <button type="button" data-provider="facebook">Continue with Facebook</button>
+        <button type="button" data-provider="google"><span class="vx-provider-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.91c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.4 37.98 46.98 31.9 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span>Continue with Google</button>
+        <button type="button" data-provider="github"><span class="vx-provider-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.08c-3.1.67-3.75-1.32-3.75-1.32-.5-1.28-1.24-1.62-1.24-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.76 2.1 3.48 1.48.1-.72.39-1.22.7-1.5-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.44 3.04-1.15 3.04-1.15.61 1.54.23 2.68.12 2.96.71.78 1.14 1.78 1.14 3.01 0 4.29-2.61 5.23-5.1 5.5.4.35.75 1.02.75 2.06v3.06c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9z"/></svg></span>Continue with GitHub</button>
+        <button type="button" data-provider="facebook"><span class="vx-provider-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.09 4.39 23.08 10.13 24v-8.44H7.08v-3.49h3.05V9.4c0-3.03 1.79-4.7 4.53-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.95.93-1.95 1.88v2.27h3.32l-.53 3.49h-2.79V24C19.61 23.08 24 18.09 24 12.07z"/></svg></span>Continue with Facebook</button>
       </div>
       <p class="vx-message" id="vxAuthMessage" role="status"></p>
     </div>
@@ -81,12 +85,17 @@ document.querySelectorAll("[data-provider]").forEach(button => {
     const provider = button.dataset.provider;
     button.disabled = true;
     if (authMessage) authMessage.textContent = "Connecting to " + provider + "…";
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: window.location.origin + "/studio/" }
-    });
-    if (error) {
-      if (authMessage) authMessage.textContent = error.message;
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: new URL("/studio/", window.location.origin).toString() }
+      });
+      if (error) {
+        if (authMessage) authMessage.textContent = error.message;
+        button.disabled = false;
+      }
+    } catch (error) {
+      if (authMessage) authMessage.textContent = error?.message || "Could not start sign-in. Please try again.";
       button.disabled = false;
     }
   });
@@ -108,6 +117,10 @@ async function refreshAccount() {
   if (input && !input.value && display) input.value = display.slice(0, 60);
   const status = document.getElementById("vxAuthStatus");
   if (status) status.textContent = user ? "Signed in · " + display : "Not signed in";
+  const authPanel = document.getElementById("vortexAuthPanel");
+  if (authPanel) authPanel.hidden = !!user;
+  const reviewForm = document.getElementById("vxReviewForm");
+  if (reviewForm) reviewForm.hidden = !user;
   if (authMessage) authMessage.textContent = user ? "You are signed in. You can support VORTEX and submit one rating." : "Sign in to add your heart and rate VORTEX.";
   const heart = document.getElementById("vxHeartButton");
   if (heart) heart.disabled = !user;
@@ -211,9 +224,13 @@ if (headerActions && !document.getElementById("vortexAccountBtn")) {
   });
 }
 
+// Supabase auth callbacks must not await Supabase operations directly. Defer UI
+// refreshes so a second sign-in/sign-out cannot stall the auth event queue.
 supabase.auth.onAuthStateChange(() => {
-  refreshAccount();
-  loadReviews();
+  window.setTimeout(() => {
+    void refreshAccount();
+    void loadReviews();
+  }, 0);
 });
 await refreshAccount();
 await loadReviews();
@@ -240,7 +257,9 @@ document.head.append(profileStyle);
 const communityPanel = document.getElementById("vortexReviews");
 if (communityPanel && !document.getElementById("vxProfileForm")) {
   const profile = document.createElement("section");
+  profile.id = "vxProfileSection";
   profile.className = "vx-profile";
+  profile.hidden = true;
   profile.innerHTML = `
     <h3>My VORTEX account</h3>
     <p class="vx-community-sub">Update the name shown beside your community rating. Your sign-in email stays private.</p>
@@ -265,6 +284,8 @@ async function refreshProfile() {
   const emailInput = document.getElementById("vxProfileEmail");
   const message = document.getElementById("vxProfileMessage");
   const save = document.getElementById("vxProfileSave");
+  const profileSection = document.getElementById("vxProfileSection");
+  if (profileSection) profileSection.hidden = !user;
   if (nameInput) {
     nameInput.disabled = !user;
     nameInput.value = user
