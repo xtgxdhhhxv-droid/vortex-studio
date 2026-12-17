@@ -164,7 +164,7 @@ class Parser {
       const elements: UiElement[] = [];
       while (!this.check("}") && !this.check("EOF")) {
         const component = this.expect("IDENT");
-        const allowed = new Set(["heading", "text", "button", "divider"]);
+        const allowed = new Set(["heading", "text", "button", "divider", "card", "badge", "code", "input", "image", "list"]);
         if (!allowed.has(component.value)) {
           throw new ParseAbort(error(Codes.ExpectedToken, `unknown UI component '${component.value}'`, this.tokSpan(component)));
         }
