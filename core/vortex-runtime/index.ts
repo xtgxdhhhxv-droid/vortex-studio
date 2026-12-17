@@ -7,14 +7,58 @@ export const RUNTIME_PRELUDE: readonly string[] = [
 
 /** Emitted only when a program actually declares an app, preserving legacy output. */
 export const APP_RUNTIME_PRELUDE: readonly string[] = [
-  "const __v_mountApp = (name, views) => {",
-  "  if (typeof document === 'undefined') { console.log('VORTEX app:', name, views); return; }",
-  "  const root = document.querySelector('[data-vortex-root]') || document.body;",
-  "  root.replaceChildren(); root.setAttribute('data-vortex-app', name);",
-  "  const title = document.createElement('h1'); title.textContent = name; root.append(title);",
-  "  const render = (view) => { for (const el of [...root.querySelectorAll('[data-vortex-content]')]) el.remove(); const content = document.createElement('main'); content.dataset.vortexContent = 'true'; root.append(content); for (const item of view.elements) { const tag = item.component === 'heading' ? 'h2' : item.component === 'text' ? 'p' : item.component === 'button' ? 'button' : 'hr'; const node = document.createElement(tag); if (tag !== 'hr') node.textContent = String(item.args[0] ?? ''); if (tag === 'button') node.addEventListener('click', () => root.dispatchEvent(new CustomEvent('vortex:action', {detail:{view:view.name,label:node.textContent}}))); content.append(node); } };",
-  "  const nav = document.createElement('nav'); for (const view of views) { const b = document.createElement('button'); b.type = 'button'; b.textContent = view.name; b.addEventListener('click', () => render(view)); nav.append(b); } root.append(nav); render(views[0]);",
-  "};",
+  `const __v_mountApp = (name, views) => {
+  if (typeof document === "undefined") { console.log("VORTEX app:", name, views); return; }
+  const root = document.querySelector("[data-vortex-root]") || document.body;
+  root.replaceChildren();
+  root.setAttribute("data-vortex-app", name);
+  const title = document.createElement("h1");
+  title.textContent = name;
+  root.append(title);
+  const content = document.createElement("main");
+  content.dataset.vortexContent = "true";
+  const nav = document.createElement("nav");
+  const render = (view) => {
+    content.replaceChildren();
+    for (const item of view.elements) {
+      const value = String(item.args[0] ?? "");
+      let node;
+      switch (item.component) {
+        case "heading": node = document.createElement("h2"); node.textContent = value; break;
+        case "text": node = document.createElement("p"); node.textContent = value; break;
+        case "button":
+          node = document.createElement("button");
+          node.type = "button";
+          node.textContent = value;
+          node.addEventListener("click", () => root.dispatchEvent(new CustomEvent("vortex:action", { detail: { view: view.name, label: value } })));
+          break;
+        case "divider": node = document.createElement("hr"); break;
+        case "card": node = document.createElement("section"); node.className = "vortex-card"; node.textContent = value; break;
+        case "badge": node = document.createElement("span"); node.className = "vortex-badge"; node.textContent = value; break;
+        case "code": node = document.createElement("pre"); node.textContent = value; break;
+        case "input": node = document.createElement("input"); node.type = "text"; node.placeholder = value; node.setAttribute("aria-label", value || "VORTEX input"); break;
+        case "image":
+          node = document.createElement("img");
+          node.alt = "";
+          if (/^(https?:|\/|\.\/|\.\.\/)/i.test(value)) node.src = value;
+          node.loading = "lazy";
+          break;
+        case "list": node = document.createElement("ul"); for (const part of value.split("\\n")) { const li = document.createElement("li"); li.textContent = part; node.append(li); } break;
+        default: continue;
+      }
+      content.append(node);
+    }
+  };
+  for (const view of views) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = view.name;
+    button.addEventListener("click", () => render(view));
+    nav.append(button);
+  }
+  root.append(nav, content);
+  if (views.length) render(views[0]);
+};`
 ];
 
 /** Built-in functions the language provides. Used by semantic analysis and autocomplete. */
