@@ -221,3 +221,99 @@ await loadReviews();
 supabase.channel("vortex-community-hearts")
   .on("postgres_changes", { event: "*", schema: "public", table: "vortex_likes" }, () => refreshHeart())
   .subscribe();
+
+
+// VORTEX account profile: members can edit their public display name.
+const profileStyle = document.createElement("style");
+profileStyle.textContent = `
+.vx-profile{margin:22px 0;padding:20px;border:1px solid #494334;border-radius:10px;background:#191d24}
+.vx-profile h3{margin:0 0 8px;color:#e0c58f}
+.vx-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.vx-profile label{display:grid;gap:7px;color:#d5c29c;font-size:12px;font-weight:700}
+.vx-profile input{width:100%;box-sizing:border-box;background:#101319;color:#eee;border:1px solid #48515d;padding:12px;border-radius:6px;font:inherit}
+.vx-profile input:focus{outline:1px solid #c5a66b;border-color:#c5a66b}
+.vx-profile input[readonly]{opacity:.65;cursor:not-allowed}
+.vx-profile-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+`;
+document.head.append(profileStyle);
+
+const communityPanel = document.getElementById("vortexReviews");
+if (communityPanel && !document.getElementById("vxProfileForm")) {
+  const profile = document.createElement("section");
+  profile.className = "vx-profile";
+  profile.innerHTML = `
+    <h3>My VORTEX account</h3>
+    <p class="vx-community-sub">Update the name shown beside your community rating. Your sign-in email stays private.</p>
+    <form id="vxProfileForm">
+      <div class="vx-profile-grid">
+        <label>Public display name<input id="vxProfileName" maxlength="60" required placeholder="Enter your display name"></label>
+        <label>Account email<input id="vxProfileEmail" type="email" readonly aria-readonly="true" placeholder="Sign in to view email"></label>
+      </div>
+      <div class="vx-profile-actions">
+        <button class="vx-submit" type="submit" id="vxProfileSave">Save profile</button>
+        <span class="vx-message" id="vxProfileMessage" role="status" aria-live="polite"></span>
+      </div>
+    </form>`;
+  const reviewForm = document.getElementById("vxReviewForm");
+  if (reviewForm) communityPanel.insertBefore(profile, reviewForm);
+}
+
+async function refreshProfile() {
+  const session = await getSession();
+  const user = session?.user;
+  const nameInput = document.getElementById("vxProfileName");
+  const emailInput = document.getElementById("vxProfileEmail");
+  const message = document.getElementById("vxProfileMessage");
+  const save = document.getElementById("vxProfileSave");
+  if (nameInput) {
+    nameInput.disabled = !user;
+    nameInput.value = user
+      ? (user.user_metadata?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split("@")[0] || "")
+      : "";
+  }
+  if (emailInput) emailInput.value = user?.email || "";
+  if (save) save.disabled = !user;
+  if (message && !user) message.textContent = "Sign in to edit your profile.";
+}
+
+document.getElementById("vxProfileForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const session = await getSession();
+  const message = document.getElementById("vxProfileMessage");
+  const save = document.getElementById("vxProfileSave");
+  const displayName = document.getElementById("vxProfileName")?.value.trim();
+  if (!session?.user) { if (message) message.textContent = "Please sign in first."; return; }
+  if (!displayName || displayName.length > 60) {
+    if (message) message.textContent = "Enter a name between 1 and 60 characters.";
+    return;
+  }
+  if (save) save.disabled = true;
+  if (message) message.textContent = "Saving profile…";
+  const { error: profileError } = await supabase.auth.updateUser({
+    data: { display_name: displayName, full_name: displayName }
+  });
+  if (profileError) {
+    if (message) message.textContent = profileError.message;
+    if (save) save.disabled = false;
+    return;
+  }
+  const { error: reviewError } = await supabase.from("vortex_reviews")
+    .update({ display_name: displayName, updated_at: new Date().toISOString() })
+    .eq("user_id", session.user.id);
+  if (message) message.textContent = reviewError
+    ? "Profile saved. Your previous rating name could not be updated yet."
+    : "Profile saved successfully.";
+  const reviewName = document.getElementById("vxDisplayName");
+  if (reviewName) reviewName.value = displayName;
+  await refreshAccount();
+  await refreshProfile();
+  await loadReviews();
+  if (save) save.disabled = false;
+});
+
+const originalRefreshAccount = refreshAccount;
+refreshAccount = async function() {
+  await originalRefreshAccount();
+  await refreshProfile();
+};
+await refreshProfile();
