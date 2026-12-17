@@ -129,3 +129,27 @@ test("language: duplicate view names are rejected", () => {
   const { diagnostics } = parse('app "Bad" { view Home { } view Home { } }');
   assert.equal(diagnostics[0]!.code, "VX2005");
 });
+
+
+test("language: VORTEX 3.1 basic UI components compile and render", () => {
+  const source = `app "Studio" {
+  view Home {
+    heading("Welcome")
+    card("Project workspace")
+    badge("ACTIVE")
+    code("print(1)")
+    input("Project name")
+    image("assets/logo.png")
+    list("Compiler\\nRuntime")
+    button("Open")
+    divider()
+  }
+}`;
+  const result = compileProject("/p/main.vweb", virtualHost({ "/p/main.vweb": source }));
+  assert.deepEqual(result.diagnostics, []);
+  assert.match(result.js!, /case "card"/);
+  assert.match(result.js!, /case "badge"/);
+  assert.match(result.js!, /case "input"/);
+  assert.match(result.js!, /case "image"/);
+  assert.match(result.js!, /case "list"/);
+});
