@@ -85,12 +85,17 @@ document.querySelectorAll("[data-provider]").forEach(button => {
     const provider = button.dataset.provider;
     button.disabled = true;
     if (authMessage) authMessage.textContent = "Connecting to " + provider + "…";
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: new URL("/studio/", window.location.origin).toString() }
-    });
-    if (error) {
-      if (authMessage) authMessage.textContent = error.message;
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: new URL("/studio/", window.location.origin).toString() }
+      });
+      if (error) {
+        if (authMessage) authMessage.textContent = error.message;
+        button.disabled = false;
+      }
+    } catch (error) {
+      if (authMessage) authMessage.textContent = error?.message || "Could not start sign-in. Please try again.";
       button.disabled = false;
     }
   });
