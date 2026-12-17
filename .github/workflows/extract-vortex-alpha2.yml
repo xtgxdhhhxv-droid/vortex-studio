@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   extract:
-    if: ${{ github.event.head_commit.message != 'Publish VORTEX Studio Alpha 2 source' }}
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
