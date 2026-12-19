@@ -397,3 +397,189 @@ refreshAccount = async function() {
   await refreshProfile();
 };
 await refreshProfile();
+
+
+// VORTEX COMMUNITY REPORTS — public feed with authenticated publishing.
+const reportStyle = document.createElement("style");
+reportStyle.textContent = `
+.vx-reports{margin:32px 0 0;padding:22px;border:1px solid #494334;border-radius:12px;background:#171b22}
+.vx-reports h3{color:#e0c58f;margin:0 0 8px}
+.vx-report-form{display:grid;gap:12px;margin:18px 0 24px;padding:18px;background:#1e232c;border:1px solid #3c4652;border-radius:9px}
+.vx-report-form[hidden]{display:none!important}
+.vx-report-form label{display:grid;gap:7px;color:#d5c29c;font-size:12px;font-weight:700}
+.vx-report-form input,.vx-report-form textarea,.vx-report-form select{width:100%;box-sizing:border-box;background:#101319;color:#eee;border:1px solid #48515d;padding:12px;border-radius:6px;font:inherit}
+.vx-report-form textarea{min-height:130px;resize:vertical}
+.vx-report-feed{display:grid;gap:14px}
+.vx-report-card{padding:18px;border:1px solid #353e49;border-radius:10px;background:#1d222a;min-width:0}
+.vx-report-author{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+.vx-report-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#353b45;display:grid;place-items:center;color:#e6ca91;font-weight:800;flex:0 0 42px}
+.vx-report-author-name{color:#f1e5cc;font-weight:750}
+.vx-report-meta{font-size:11px;color:#9ba7b5;margin-top:3px}
+.vx-report-category{margin-left:auto;border:1px solid #65563e;border-radius:20px;padding:4px 9px;color:#d9bd87;font-size:10px}
+.vx-report-title{color:#f2e6d0;font-size:18px;margin:0 0 9px;overflow-wrap:anywhere}
+.vx-report-body{color:#c1c9d3;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.vx-report-actions{display:flex;justify-content:flex-end;margin-top:12px}
+.vx-report-delete{background:transparent;border:1px solid #73535a;color:#e7b6bd;padding:7px 11px;border-radius:6px;cursor:pointer}
+.vx-report-empty{color:#9ca6b3;padding:20px;text-align:center;border:1px dashed #48515d;border-radius:9px}
+@media(max-width:600px){.vx-reports{padding:15px}.vx-report-card{padding:14px}}
+`;
+document.head.append(reportStyle);
+
+const reportPanel = document.getElementById("vortexReviews");
+if (reportPanel && !document.getElementById("vxReportsSection")) {
+  const section = document.createElement("section");
+  section.id = "vxReportsSection";
+  section.className = "vx-reports";
+  section.innerHTML = `
+    <div class="eyebrow">VORTEX COMMUNITY FEED</div>
+    <h3>Developer reports</h3>
+    <p class="vx-community-sub">Share project updates, tutorials, questions and showcases with the VORTEX community.</p>
+    <form id="vxReportForm" class="vx-report-form" hidden>
+      <label>Report title<input id="vxReportTitle" maxlength="120" minlength="3" required placeholder="Give your report a clear title"></label>
+      <label>Category<select id="vxReportCategory"><option>General</option><option>Showcase</option><option>Tutorial</option><option>Update</option><option>Question</option></select></label>
+      <label>Report content<textarea id="vxReportBody" maxlength="5000" minlength="10" required placeholder="Write your report…"></textarea></label>
+      <button class="vx-submit" id="vxReportSubmit" type="submit">Publish report</button>
+      <p class="vx-message" id="vxReportMessage" role="status" aria-live="polite"></p>
+    </form>
+    <div id="vxReportSignIn" class="vx-report-empty">Sign in to publish a report. You can read community reports below.</div>
+    <div id="vxReportFeed" class="vx-report-feed" aria-live="polite"><div class="vx-report-empty">Loading community reports…</div></div>`;
+  const reviews = document.getElementById("vxReviewList");
+  if (reviews) reviews.insertAdjacentElement("afterend", section);
+  else reportPanel.append(section);
+}
+
+function safeAvatarUrl(value) {
+  if (typeof value !== "string" || !value) return "";
+  try { const url = new URL(value); return url.protocol === "https:" ? url.href : ""; }
+  catch { return ""; }
+}
+
+async function ensureVortexProfile(user) {
+  if (!user) return null;
+  const { data: existing, error: readError } = await supabase
+    .from("vortex_profiles").select("user_id,display_name,avatar_url").eq("user_id", user.id).maybeSingle();
+  if (readError) throw readError;
+  if (existing) return existing;
+  const metadata = user.user_metadata || {};
+  const displayName = String(metadata.display_name || metadata.full_name || metadata.name || user.email?.split("@")[0] || "VORTEX Member").trim().slice(0,60);
+  const avatarUrl = safeAvatarUrl(metadata.avatar_url || metadata.picture || metadata.photo_url || "");
+  const { data, error } = await supabase.from("vortex_profiles")
+    .insert({user_id:user.id,display_name:displayName,avatar_url:avatarUrl || null})
+    .select("user_id,display_name,avatar_url").single();
+  if (error) throw error;
+  return data;
+}
+
+async function refreshCommunityReports() {
+  const feed = document.getElementById("vxReportFeed");
+  if (!feed) return;
+  const { data, error } = await supabase.from("vortex_reports")
+    .select("id,user_id,title,body,category,created_at,vortex_profiles!vortex_reports_user_id_fkey(display_name,avatar_url)")
+    .order("created_at",{ascending:false}).limit(40);
+  if (error) {
+    feed.replaceChildren();
+    const empty = document.createElement("div"); empty.className="vx-report-empty";
+    empty.textContent="Community reports are temporarily unavailable.";
+    feed.append(empty); console.error("VORTEX reports:",error); return;
+  }
+  feed.replaceChildren();
+  if (!data?.length) {
+    const empty = document.createElement("div"); empty.className="vx-report-empty";
+    empty.textContent="No reports yet. Be the first to share a VORTEX update.";
+    feed.append(empty); return;
+  }
+  const session = await getSession().catch(()=>null);
+  for (const report of data) {
+    const card=document.createElement("article"); card.className="vx-report-card";
+    const author=document.createElement("div"); author.className="vx-report-author";
+    const avatarUrl=safeAvatarUrl(report.vortex_profiles?.avatar_url);
+    let avatar;
+    if (avatarUrl) { avatar=document.createElement("img"); avatar.src=avatarUrl; avatar.alt=""; avatar.className="vx-report-avatar"; avatar.loading="lazy"; }
+    else { avatar=document.createElement("div"); avatar.className="vx-report-avatar"; avatar.textContent=(report.vortex_profiles?.display_name||"V").slice(0,1).toUpperCase(); }
+    const authorText=document.createElement("div");
+    const name=document.createElement("div"); name.className="vx-report-author-name"; name.textContent=report.vortex_profiles?.display_name||"VORTEX Member";
+    const meta=document.createElement("div"); meta.className="vx-report-meta"; meta.textContent=new Date(report.created_at).toLocaleString();
+    authorText.append(name,meta);
+    const category=document.createElement("span"); category.className="vx-report-category"; category.textContent=report.category;
+    author.append(avatar,authorText,category);
+    const title=document.createElement("h4"); title.className="vx-report-title"; title.textContent=report.title;
+    const body=document.createElement("p"); body.className="vx-report-body"; body.textContent=report.body;
+    card.append(author,title,body);
+    if (session?.user?.id===report.user_id) {
+      const actions=document.createElement("div"); actions.className="vx-report-actions";
+      const remove=document.createElement("button"); remove.className="vx-report-delete"; remove.type="button"; remove.textContent="Delete report";
+      remove.addEventListener("click",async()=>{
+        if(!confirm("Delete this report?")) return;
+        remove.disabled=true;
+        const {error:deleteError}=await supabase.from("vortex_reports").delete().eq("id",report.id);
+        if(deleteError){alert(deleteError.message);remove.disabled=false;return;}
+        await refreshCommunityReports();
+      });
+      actions.append(remove); card.append(actions);
+    }
+    feed.append(card);
+  }
+}
+
+const reportForm=document.getElementById("vxReportForm");
+if(reportForm){
+  reportForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const session=await getSession();
+    const message=document.getElementById("vxReportMessage");
+    const submit=document.getElementById("vxReportSubmit");
+    if(!session?.user){if(message)message.textContent="Sign in before publishing.";return;}
+    const title=document.getElementById("vxReportTitle").value.trim();
+    const body=document.getElementById("vxReportBody").value.trim();
+    const category=document.getElementById("vxReportCategory").value;
+    if(title.length<3||title.length>120||body.length<10||body.length>5000){if(message)message.textContent="Title must be 3–120 characters and report 10–5000 characters.";return;}
+    if(submit)submit.disabled=true;
+    if(message)message.textContent="Publishing report…";
+    try{
+      await ensureVortexProfile(session.user);
+      const {error}=await withTimeout(supabase.from("vortex_reports").insert({user_id:session.user.id,title,body,category}),"Publishing report");
+      if(error)throw error;
+      reportForm.reset();
+      if(message)message.textContent="Your report has been published.";
+      await refreshCommunityReports();
+    }catch(error){if(message)message.textContent=error?.message||"Could not publish this report.";}
+    finally{if(submit)submit.disabled=false;}
+  });
+}
+
+async function refreshCommunityAccess(){
+  const session=await getSession().catch(()=>null);
+  const form=document.getElementById("vxReportForm");
+  const signIn=document.getElementById("vxReportSignIn");
+  if(form)form.hidden=!session?.user;
+  if(signIn)signIn.hidden=!!session?.user;
+  if(session?.user){
+    try{await ensureVortexProfile(session.user);}
+    catch(error){console.warn("VORTEX profile sync:",error);}
+  }
+  await refreshCommunityReports();
+}
+supabase.auth.onAuthStateChange(()=>{
+  window.setTimeout(()=>{void refreshCommunityAccess();},0);
+});
+void refreshCommunityAccess();
+supabase.channel("vortex-community-reports")
+  .on("postgres_changes",{event:"*",schema:"public",table:"vortex_reports"},()=>void refreshCommunityReports())
+  .subscribe();
+
+// Save profile edits to the public profile record; the account email remains private.
+document.getElementById("vxProfileForm")?.addEventListener("submit",async()=>{
+  window.setTimeout(async()=>{
+    const session=await getSession().catch(()=>null);
+    if(!session?.user)return;
+    const displayName=document.getElementById("vxProfileName")?.value.trim();
+    if(!displayName)return;
+    const metadata=session.user.user_metadata||{};
+    const avatarUrl=safeAvatarUrl(metadata.avatar_url||metadata.picture||metadata.photo_url||"");
+    const {error}=await supabase.from("vortex_profiles").upsert({
+      user_id:session.user.id,display_name:displayName,avatar_url:avatarUrl||null,updated_at:new Date().toISOString()
+    },{onConflict:"user_id"});
+    if(error)console.error("VORTEX public profile update:",error);
+    await refreshCommunityReports();
+  },300);
+});
