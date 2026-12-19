@@ -101,10 +101,29 @@ document.querySelectorAll("[data-provider]").forEach(button => {
   });
 });
 
+async function withTimeout(promise, label = "Request", milliseconds = 15000) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = window.setTimeout(() => reject(new Error(label + " timed out. Check your connection and try again.")), milliseconds);
+      })
+    ]);
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 async function getSession() {
-  const { data, error } = await supabase.auth.getSession();
-  if (error) console.error("VORTEX session:", error.message);
-  return data?.session || null;
+  try {
+    const { data, error } = await withTimeout(supabase.auth.getSession(), "Account check");
+    if (error) throw error;
+    return data?.session || null;
+  } catch (error) {
+    console.error("VORTEX session:", error);
+    throw error;
+  }
 }
 
 async function refreshAccount() {
@@ -135,10 +154,19 @@ async function refreshHeart() {
   const countEl = document.getElementById("vxHeartCount");
   const button = document.getElementById("vxHeartButton");
   if (!countEl || !button) return;
-  const [{ count, error: countError }, session] = await Promise.all([
-    supabase.from("vortex_likes").select("*", { count: "exact", head: true }),
-    getSession()
-  ]);
+  let countResult, session;
+  try {
+    [countResult, session] = await Promise.all([
+      withTimeout(supabase.from("vortex_likes").select("user_id", { count: "exact", head: true }), "Loading community likes"),
+      getSession()
+    ]);
+  } catch (error) {
+    countEl.textContent = "—";
+    countEl.title = error?.message || "Could not load community hearts";
+    console.error("VORTEX hearts:", error);
+    return;
+  }
+  const { count, error: countError } = countResult;
   if (countError) {
     countEl.textContent = "—";
     countEl.title = "Could not load community hearts";
@@ -148,7 +176,7 @@ async function refreshHeart() {
   countEl.textContent = new Intl.NumberFormat().format(count || 0);
   let liked = false;
   if (session?.user) {
-    const { data, error } = await supabase.from("vortex_likes").select("user_id").eq("user_id", session.user.id).maybeSingle();
+    const { data, error } = await withTimeout(supabase.from("vortex_likes").select("user_id").eq("user_id", session.user.id).maybeSingle(), "Checking your like");
     if (!error) liked = !!data;
   }
   button.setAttribute("aria-pressed", String(liked));
@@ -172,9 +200,12 @@ document.getElementById("vxHeartButton")?.addEventListener("click", async () => 
       return;
     }
     const liked = button.getAttribute("aria-pressed") === "true";
-    const result = liked
-      ? await supabase.from("vortex_likes").delete().eq("user_id", session.user.id)
-      : await supabase.from("vortex_likes").insert({ user_id: session.user.id });
+    const result = await withTimeout(
+      liked
+        ? supabase.from("vortex_likes").delete().eq("user_id", session.user.id)
+        : supabase.from("vortex_likes").insert({ user_id: session.user.id }),
+      "Saving your support"
+    );
     if (result.error) throw result.error;
     if (authMessage) authMessage.textContent = liked ? "Your heart was removed." : "Your support has been saved. Thank you!";
     await refreshHeart();
@@ -223,9 +254,9 @@ document.getElementById("vxReviewForm")?.addEventListener("submit", async event 
     if (!display_name || display_name.length > 60 || !Number.isInteger(rating) || rating < 1 || rating > 5) {
       throw new Error("Enter a name and choose a rating from 1 to 5.");
     }
-    const { error } = await supabase.from("vortex_reviews").upsert({
+    const { error } = await withTimeout(supabase.from("vortex_reviews").upsert({
       user_id: session.user.id, display_name, rating, comment, updated_at: new Date().toISOString()
-    }, { onConflict: "user_id" });
+    }, { onConflict: "user_id" }), "Publishing your rating");
     if (error) throw error;
     if (message) message.textContent = "Your rating is now published on the VORTEX community page.";
     await loadReviews();
