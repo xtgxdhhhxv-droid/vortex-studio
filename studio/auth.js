@@ -101,10 +101,29 @@ document.querySelectorAll("[data-provider]").forEach(button => {
   });
 });
 
+async function withTimeout(promise, label = "Request", milliseconds = 15000) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = window.setTimeout(() => reject(new Error(label + " timed out. Check your connection and try again.")), milliseconds);
+      })
+    ]);
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 async function getSession() {
-  const { data, error } = await supabase.auth.getSession();
-  if (error) console.error("VORTEX session:", error.message);
-  return data?.session || null;
+  try {
+    const { data, error } = await withTimeout(supabase.auth.getSession(), "Account check");
+    if (error) throw error;
+    return data?.session || null;
+  } catch (error) {
+    console.error("VORTEX session:", error);
+    throw error;
+  }
 }
 
 async function refreshAccount() {
@@ -113,6 +132,10 @@ async function refreshAccount() {
   if (button) button.textContent = session ? "Account · Sign out" : "Sign in";
   const user = session?.user;
   const display = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split("@")[0] || "";
+  if (button) {
+    button.hidden = !!user;
+    button.setAttribute("aria-label", user ? "Signed in" : "Sign in");
+  }
   const input = document.getElementById("vxDisplayName");
   if (input && !input.value && display) input.value = display.slice(0, 60);
   const status = document.getElementById("vxAuthStatus");
@@ -131,10 +154,19 @@ async function refreshHeart() {
   const countEl = document.getElementById("vxHeartCount");
   const button = document.getElementById("vxHeartButton");
   if (!countEl || !button) return;
-  const [{ count, error: countError }, session] = await Promise.all([
-    supabase.from("vortex_likes").select("*", { count: "exact", head: true }),
-    getSession()
-  ]);
+  let countResult, session;
+  try {
+    [countResult, session] = await Promise.all([
+      withTimeout(supabase.from("vortex_likes").select("user_id", { count: "exact", head: true }), "Loading community likes"),
+      getSession()
+    ]);
+  } catch (error) {
+    countEl.textContent = "—";
+    countEl.title = error?.message || "Could not load community hearts";
+    console.error("VORTEX hearts:", error);
+    return;
+  }
+  const { count, error: countError } = countResult;
   if (countError) {
     countEl.textContent = "—";
     countEl.title = "Could not load community hearts";
@@ -144,7 +176,7 @@ async function refreshHeart() {
   countEl.textContent = new Intl.NumberFormat().format(count || 0);
   let liked = false;
   if (session?.user) {
-    const { data, error } = await supabase.from("vortex_likes").select("user_id").eq("user_id", session.user.id).maybeSingle();
+    const { data, error } = await withTimeout(supabase.from("vortex_likes").select("user_id").eq("user_id", session.user.id).maybeSingle(), "Checking your like");
     if (!error) liked = !!data;
   }
   button.setAttribute("aria-pressed", String(liked));
@@ -154,24 +186,37 @@ async function refreshHeart() {
 
 document.getElementById("vxHeartButton")?.addEventListener("click", async () => {
   const button = document.getElementById("vxHeartButton");
-  const session = await getSession();
-  if (!session?.user) {
-    if (authMessage) authMessage.textContent = "Sign in first to save your heart.";
-    document.getElementById("vortexAuthPanel")?.scrollIntoView({ behavior: "smooth", block: "center" });
-    return;
-  }
+  if (button.disabled) return;
   button.disabled = true;
-  const liked = button.getAttribute("aria-pressed") === "true";
-  const result = liked
-    ? await supabase.from("vortex_likes").delete().eq("user_id", session.user.id)
-    : await supabase.from("vortex_likes").insert({ user_id: session.user.id });
-  if (result.error) {
-    if (authMessage) authMessage.textContent = result.error.message;
-  } else if (authMessage) {
-    authMessage.textContent = liked ? "Your heart was removed." : "Your support has been saved. Thank you!";
+  button.setAttribute("aria-busy", "true");
+  const label = document.getElementById("vxHeartLabel");
+  const previousLabel = label?.textContent || "Support VORTEX";
+  if (label) label.textContent = "Saving…";
+  try {
+    const session = await getSession();
+    if (!session?.user) {
+      if (authMessage) authMessage.textContent = "Sign in first to save your heart.";
+      document.getElementById("vortexAuthPanel")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    const liked = button.getAttribute("aria-pressed") === "true";
+    const result = await withTimeout(
+      liked
+        ? supabase.from("vortex_likes").delete().eq("user_id", session.user.id)
+        : supabase.from("vortex_likes").insert({ user_id: session.user.id }),
+      "Saving your support"
+    );
+    if (result.error) throw result.error;
+    if (authMessage) authMessage.textContent = liked ? "Your heart was removed." : "Your support has been saved. Thank you!";
+    await refreshHeart();
+  } catch (error) {
+    console.error("VORTEX like action:", error);
+    if (authMessage) authMessage.textContent = error?.message || "Could not save your support. Please try again.";
+    if (label) label.textContent = previousLabel;
+  } finally {
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
   }
-  await refreshHeart();
-  button.disabled = false;
 });
 
 async function loadReviews() {
@@ -195,18 +240,32 @@ async function loadReviews() {
 
 document.getElementById("vxReviewForm")?.addEventListener("submit", async event => {
   event.preventDefault();
+  const form = event.currentTarget;
   const message = document.getElementById("vxReviewMessage");
-  const session = await getSession();
-  if (!session?.user) { message.textContent = "Please sign in first."; return; }
-  const display_name = document.getElementById("vxDisplayName").value.trim();
-  const rating = Number(document.getElementById("vxRating").value);
-  const comment = document.getElementById("vxComment").value.trim() || null;
-  if (!display_name || display_name.length > 60 || !Number.isInteger(rating) || rating < 1 || rating > 5) return;
-  const { error } = await supabase.from("vortex_reviews").upsert({
-    user_id: session.user.id, display_name, rating, comment, updated_at: new Date().toISOString()
-  }, { onConflict: "user_id" });
-  message.textContent = error ? error.message : "Your rating has been saved.";
-  if (!error) await loadReviews();
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit) submit.disabled = true;
+  if (message) message.textContent = "Publishing your rating…";
+  try {
+    const session = await getSession();
+    if (!session?.user) throw new Error("Please sign in first.");
+    const display_name = document.getElementById("vxDisplayName").value.trim();
+    const rating = Number(document.getElementById("vxRating").value);
+    const comment = document.getElementById("vxComment").value.trim() || null;
+    if (!display_name || display_name.length > 60 || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+      throw new Error("Enter a name and choose a rating from 1 to 5.");
+    }
+    const { error } = await withTimeout(supabase.from("vortex_reviews").upsert({
+      user_id: session.user.id, display_name, rating, comment, updated_at: new Date().toISOString()
+    }, { onConflict: "user_id" }), "Publishing your rating");
+    if (error) throw error;
+    if (message) message.textContent = "Your rating is now published on the VORTEX community page.";
+    await loadReviews();
+  } catch (error) {
+    console.error("VORTEX review submit:", error);
+    if (message) message.textContent = error?.message || "Could not publish your rating. Please try again.";
+  } finally {
+    if (submit) submit.disabled = false;
+  }
 });
 
 const headerActions = document.querySelector(".header-actions");
