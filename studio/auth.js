@@ -377,6 +377,12 @@ document.getElementById("vxProfileForm")?.addEventListener("submit", async event
     if (save) save.disabled = false;
     return;
   }
+  const avatarUrl = safeAvatarUrl(session.user.user_metadata?.avatar_url || session.user.user_metadata?.picture || "");
+  const { error: publicProfileError } = await supabase.from("vortex_profiles").upsert({
+    user_id: session.user.id, display_name: displayName, avatar_url: avatarUrl || null,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "user_id" });
+  if (publicProfileError) console.error("VORTEX public profile update:", publicProfileError);
   const { error: reviewError } = await supabase.from("vortex_reviews")
     .update({ display_name: displayName, updated_at: new Date().toISOString() })
     .eq("user_id", session.user.id);
@@ -567,19 +573,4 @@ supabase.channel("vortex-community-reports")
   .on("postgres_changes",{event:"*",schema:"public",table:"vortex_reports"},()=>void refreshCommunityReports())
   .subscribe();
 
-// Save profile edits to the public profile record; the account email remains private.
-document.getElementById("vxProfileForm")?.addEventListener("submit",async()=>{
-  window.setTimeout(async()=>{
-    const session=await getSession().catch(()=>null);
-    if(!session?.user)return;
-    const displayName=document.getElementById("vxProfileName")?.value.trim();
-    if(!displayName)return;
-    const metadata=session.user.user_metadata||{};
-    const avatarUrl=safeAvatarUrl(metadata.avatar_url||metadata.picture||metadata.photo_url||"");
-    const {error}=await supabase.from("vortex_profiles").upsert({
-      user_id:session.user.id,display_name:displayName,avatar_url:avatarUrl||null,updated_at:new Date().toISOString()
-    },{onConflict:"user_id"});
-    if(error)console.error("VORTEX public profile update:",error);
-    await refreshCommunityReports();
-  },300);
-});
+// Public profile is saved directly by the account profile form handler above.
